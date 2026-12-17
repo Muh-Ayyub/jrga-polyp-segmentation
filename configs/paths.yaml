@@ -1,0 +1,4 @@
+# Paths are relative to the repo root. Run scripts from the repo root.
+data_root: data
+weights: snapshots/PraNet_Res2Net/PraNet-19.pth
+out_root: outputs
