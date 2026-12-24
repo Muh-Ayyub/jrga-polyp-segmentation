@@ -26,7 +26,8 @@ def build_pranet(weights_path, device="cuda"):
 
     with mock.patch.object(_pranet_module, "res2net50_v1b_26w_4s", _no_pretrain):
         model = _pranet_module.PraNet()
-    model.load_state_dict(torch.load(weights_path, map_location="cpu"))
+    if weights_path is not None:  # None = random init (used by unit tests)
+        model.load_state_dict(torch.load(weights_path, map_location="cpu"))
     return model.to(device).eval()
 
 
