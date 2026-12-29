@@ -89,8 +89,7 @@ def main():
     for tag, _, _ in TRANSITIONS:
         df[f"out_{tag}"] = label_outcome(df[f"delta_{tag}"].to_numpy(),
                                          df[f"in_empty_{tag}"].to_numpy(), args.eps)
-    df["shift_like"] = ((df.shift_frac > SHIFT_MIN)
-                        & df.pred_area_ratio.between(*AREA_RANGE) & (df.n_pieces == 1))
+    df["shift_like"] = (df.shift_frac > SHIFT_MIN) & df.main_piece_area_ratio.between(*AREA_RANGE)
     out_dir = f"{out_root}/natural_errors/{args.tag}"
     os.makedirs(out_dir, exist_ok=True)
     df.to_csv(f"{out_dir}/natural_errors.csv", index=False)
@@ -98,7 +97,7 @@ def main():
     ne = df[~df.in_empty_total]
     print(f"\n{len(ne)} of {len(df)} images have a non-empty coarse map. "
           "Error sizes of those maps (quantiles):")
-    cols = ["shift_frac", "pred_area_ratio", "missed_frac", "stray_area_ratio", "n_pieces",
+    cols = ["shift_frac", "pred_area_ratio", "missed_frac", "stray_area_ratio", "n_pieces","uncertain_in_gt","shift_frac_all",
             "boundary_gap", "mean_prob_in_pred", "mean_prob_in_gt", "dice_coarse"]
     print(ne[cols].quantile(QS).T.round(2))
     print(f"\nWhat each stage does, eps={args.eps} (Dice vs the stage's own input), all datasets:")
@@ -112,8 +111,14 @@ def main():
     for ds in args.datasets:
         print(ds, outcome_table(df[df.dataset == ds], args.eps).loc["total"].to_dict())
     s = df[df.shift_like]
-    print(f"\nShift-like coarse maps (provisional rule): {len(s)} images. "
-          f"Their coarse->final outcomes: {s.out_total.value_counts().to_dict()}")
+    print(f"\nShift-like maps (main piece displaced > {SHIFT_MIN} polyp widths, main piece of "
+          f"roughly the right size): {len(s)} images, {int((s.n_pieces == 1).sum())} with no extra pieces.")
+    print("Their coarse->final outcomes:", s.out_total.value_counts().to_dict())
+    print("By dataset:", s.dataset.value_counts().to_dict())
+    ex = s.sort_values("shift_frac", ascending=False)
+    print(ex[["dataset", "name", "shift_frac", "main_piece_area_ratio", "n_pieces",
+              "dice_coarse", "dice_final"]].head(12).round(2).to_string(index=False))
+    ex.to_csv(f"{out_dir}/shift_like_examples.csv", index=False)
     print("Saved", f"{out_dir}/natural_errors.csv")
 
 

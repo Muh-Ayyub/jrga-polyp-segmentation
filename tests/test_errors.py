@@ -33,3 +33,10 @@ def test_empty_prediction():
     pred = np.zeros_like(gt)
     r = measure(pred, gt, pred * 0.0)
     assert r["n_pieces"] == 0 and r["missed_frac"] == 1.0 and np.isnan(r["shift_frac"])
+    
+def test_stray_blob_does_not_fake_a_shift():
+    gt = square(20, 20, 20)
+    pred = gt | square(80, 80, 10)  # perfectly placed polyp plus a far-away blob
+    r = measure(pred, gt, pred * 0.9)
+    assert r["shift_frac"] == pytest.approx(0.0)
+    assert r["shift_frac_all"] > 0.5  # the old whole-prediction measure is fooled
