@@ -40,3 +40,18 @@ def test_stray_blob_does_not_fake_a_shift():
     r = measure(pred, gt, pred * 0.9)
     assert r["shift_frac"] == pytest.approx(0.0)
     assert r["shift_frac_all"] > 0.5  # the old whole-prediction measure is fooled
+    
+def test_two_polyps_predicted_perfectly_is_not_a_shift():
+    gt = square(10, 10, 15) | square(70, 70, 15)
+    r = measure(gt.copy(), gt, gt * 0.9)
+    assert r["n_gt_polyps"] == 2
+    assert r["shift_frac"] == pytest.approx(0.0)
+    assert r["shift_frac_all"] == pytest.approx(0.0)  # whole-vs-whole is also 0 for a perfect map
+
+
+def test_prediction_touching_no_polyp_has_no_shift():
+    gt = square(20, 20, 20)
+    pred = square(70, 70, 10)
+    r = measure(pred, gt, pred * 0.9)
+    assert np.isnan(r["shift_frac"]) and r["n_pieces"] == 1
+    assert r["stray_area_ratio"] == pytest.approx(100 / 400)
